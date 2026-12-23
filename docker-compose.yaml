@@ -1,11 +1,42 @@
-version: "3.9"
-
 services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   api:
-    # Add configuration here
+    build:
+      context: backend
+      dockerfile: deployment/Dockerfile
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: 5432
+      POSTGRES_DATABASE: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "4001:4001"
+    depends_on:
+      database:
+        condition: service_healthy
 
   web:
-    # Add configuration here
+    build:
+      context: frontend
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - api
 
-  database:
-    # Add configuration here
+volumes:
+  db-data:
